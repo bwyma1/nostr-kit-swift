@@ -333,8 +333,18 @@ public struct NostrContent: ExtensionMacro {
 			"""
 			return dest
 			}
+
+			/// The raw-pointer requirement form. Without this, the witness for
+			/// `RAW_encode(_:UnsafeMutableRawPointer.Type, destination:)` resolves
+			/// to the nostr-kit default (`RAWExtension.swift`), which calls the
+			/// byte form — which in a generic context statically resolves to
+			/// rawdog's byte default, which calls the raw requirement again:
+			/// an infinite loop (SIGSEGV). A concrete form breaks the cycle.
+			public func RAW_encode(_: UnsafeMutableRawPointer.Type, destination: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer {
+				return UnsafeMutableRawPointer(RAW_encode(dest: destination.assumingMemoryBound(to: UInt8.self)))
+			}
 			"""
-		
+
 		return [
 			try ExtensionDeclSyntax(
 				"""
